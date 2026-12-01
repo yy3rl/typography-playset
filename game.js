@@ -13,7 +13,9 @@ const viewTabs = document.querySelector('.view-tabs');
 const viewButtons = [...viewTabs.querySelectorAll('button')];
 const main = board.closest('main');
 const viewNames = ['Blocks', 'Grid', 'Display'];
-const pannable = matchMedia('(orientation: portrait) and (max-width: 767px)');
+const viewport = document.querySelector('.board-viewport');
+const mobile = matchMedia('(max-width: 767px), (max-width: 1000px) and (pointer: coarse)');
+const portrait = matchMedia('(orientation: portrait)');
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 let move;
 let gesture;
@@ -88,7 +90,7 @@ for (const piece of pieces) {
     if (!piece.didDrag) toggleAlignment(piece);
   });
   button.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || piece.fallAnimation) return;
+    if (!event.isPrimary || event.button !== 0 || piece.fallAnimation || boardPinch) return;
     piece.didDrag = false;
     piece.pressFade?.cancel();
     button.classList.add('pressed');
@@ -202,7 +204,7 @@ function preview(target, outside = false, raw) {
   else position(silhouette, anchor, piece);
   silhouette.hidden = false;
   silhouette.classList.toggle('invalid', Boolean(error));
-  if (move.mode === 'keyboard' && pannable.matches) {
+  if (move.mode === 'keyboard' && mobile.matches) {
     silhouette.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   const message = `${coordinates(target)}. ${error}`;
@@ -319,6 +321,74 @@ function animateFall(piece, from) {
   };
   animation.finished.then(finish, finish);
 }
+const boardTouches = new Map();
+let boardScale = 1;
+let boardPinch;
+function centerBoard() {
+  if (!mobile.matches) return;
+  viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+  viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+}
+function resetBoardCamera() {
+  boardScale = 1;
+  viewport.style.removeProperty('--board-scale');
+  centerBoard();
+}
+mobile.addEventListener('change', resetBoardCamera);
+portrait.addEventListener('change', resetBoardCamera);
+centerBoard();
+function pinchPoints() {
+  const [a, b] = boardTouches.values();
+  return {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    distance: Math.hypot(a.x - b.x, a.y - b.y),
+  };
+}
+viewport.addEventListener('pointerdown', event => {
+  if (!mobile.matches || event.pointerType !== 'touch' || boardTouches.size >= 2) return;
+  const onPiece = event.target.closest('.piece');
+  boardTouches.set(event.pointerId, { x: event.clientX, y: event.clientY, pan: !onPiece });
+  if (boardTouches.size !== 2) return;
+  abandonGesture();
+  const { x, y, distance } = pinchPoints();
+  const rect = board.getBoundingClientRect();
+  boardPinch = {
+    distance: Math.max(distance, 1), scale: boardScale,
+    x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height,
+  };
+}, true);
+window.addEventListener('pointermove', event => {
+  const touch = boardTouches.get(event.pointerId);
+  if (!touch) return;
+  const { clientX: x, clientY: y } = event;
+  if (!boardPinch && touch.pan) {
+    viewport.scrollLeft += touch.x - x;
+    viewport.scrollTop += touch.y - y;
+  }
+  touch.x = x;
+  touch.y = y;
+  if (!boardPinch) return;
+  const center = pinchPoints();
+  boardScale = Math.max(1, Math.min(4, boardPinch.scale * center.distance / boardPinch.distance));
+  viewport.style.setProperty('--board-scale', boardScale);
+  // Keep the same board point under the midpoint as the scrollable stage resizes.
+  const rect = board.getBoundingClientRect();
+  viewport.scrollLeft += rect.left + boardPinch.x * rect.width - center.x;
+  viewport.scrollTop += rect.top + boardPinch.y * rect.height - center.y;
+});
+function endBoardTouch(event) {
+  if (!boardTouches.delete(event.pointerId) || !boardPinch) return;
+  if (boardTouches.size >= 2) return;
+  boardPinch = undefined;
+  for (const touch of boardTouches.values()) touch.pan = true;
+}
+window.addEventListener('pointerup', endBoardTouch);
+window.addEventListener('pointercancel', endBoardTouch);
+window.addEventListener('blur', () => {
+  boardTouches.clear();
+  boardPinch = undefined;
+});
 function point(event) {
   const rect = board.getBoundingClientRect();
   return { x: (event.clientX - rect.left) * columns / rect.width, y: (event.clientY - rect.top) * rows / rect.height };

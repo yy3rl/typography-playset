@@ -9,7 +9,7 @@ The game opens directly onto the board with all three pieces in place.
 4. **Compare and rearrange.** Align the left edges, leave more space between title and body, or put the byline above the title. The same three pieces can read differently without changing a word.
 The starting layout is deliberately unfinished: Title and Body text share a left edge, while Byline sits farther down and to the right. This gives the player something obvious to change without teaching a single “correct” layout.
 ## Art direction
-Use the supplied image as the visual target: a light-gray tabletop, an even field of darker-gray dots, and three bright pieces surrounded by generous negative space. Keep the board free of footer text and permanent coordinate labels. Click the vertical switch on the right to cycle through the views with a brief crossfade, or drag it to select a view directly: **Blocks** (the editable pegboard), **Grid** (read-only cell lines, wireframe outlines, and dummy copy), and **Display** (the same dummy copy with no lines). The preview modes show only pieces on the grid and do not change their placement.
+Use the supplied image as the visual target: a light-gray tabletop, an even field of darker-gray dots, and three bright pieces surrounded by generous negative space. Keep the board free of footer text and permanent coordinate labels. On desktop, click the vertical switch on the right to cycle through the views with a brief crossfade, or drag it to select a view directly. On phones, choose a view from the floating tabs at the bottom: **Blocks** (the editable pegboard), **Grid** (movable wireframes with dummy copy; grid lines soften beneath a pressed or held piece), and **Display** (the same dummy copy with no lines). Display is read-only and shows only pieces on the grid. Blocks and Grid share the same arrangement.
 | Element | Visual treatment |
 |---|---|
 | Board | Light gray (`#E4E4E4`), muted gray dots (`#999999`), a fine dark perimeter, and generous margins. |
@@ -33,7 +33,7 @@ The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A 
 ## Input, accessibility, and small screens
 | Input | Behavior |
 |---|---|
-| Double-click or press A on a focused piece | Toggle that piece between left and right text alignment in Blocks. Grid and Display reflect the same alignment. |
+| Double-click or press A on a focused piece | Toggle that piece between left and right text alignment in Blocks or Grid. Display reflects the same alignment. |
 | Mouse or touch drag | Drag from any part of a piece. On small portrait screens, swipe empty board space to pan. |
 | Keyboard | Tab to a named piece; Enter or Space picks it up; arrow keys move the candidate one cell; Enter or Space places it; Escape cancels. An invalid placement leaves it picked up so the player can correct it. Return focus to the piece after placement or cancellation. |
 Show visible focus and announce pickup, candidate coordinates, invalid moves, and placements to assistive technology (for example, “Byline placed at column F, row 12”). With reduced motion, switch states without animated travel.

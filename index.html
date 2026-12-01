@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Type Fleet ΓÇö Typography Playset</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="game.js"></script>
@@ -23,7 +23,12 @@
       </svg>
       <button id="view" type="button" aria-label="Board view: Blocks. Switch to Grid."></button>
     </div>
-    <p class="sr-only" id="instructions">In Blocks view, drag a piece to move it. Double-click a piece or focus it and press A to switch its text alignment. Grid and Display are read-only previews. On small portrait screens, swipe an empty part of the board to pan. With the keyboard, press Enter or Space to pick up a piece, use the arrow keys to move it, then press Enter or Space to place it or Escape to cancel.</p>
+    <div class="view-tabs" role="group" aria-label="Board view">
+      <button type="button" aria-pressed="true">Blocks</button>
+      <button type="button" aria-pressed="false">Grid</button>
+      <button type="button" aria-pressed="false">Display</button>
+    </div>
+    <p class="sr-only" id="instructions">In Blocks or Grid view, drag a piece to move it. Double-click a piece or focus it and press A to switch its text alignment. Display is a read-only preview. On phones, pinch with two fingers to zoom. On small portrait screens, swipe an empty part of the board to pan. With the keyboard, press Enter or Space to pick up a piece, use the arrow keys to move it, then press Enter or Space to place it or Escape to cancel.</p>
     <p class="sr-only" id="status" role="status"></p>
   </main>
 </body>

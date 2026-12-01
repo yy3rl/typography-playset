@@ -9,6 +9,8 @@ const board = document.querySelector('.board');
 const silhouette = document.querySelector('.candidate');
 const status = document.querySelector('#status');
 const viewSwitch = document.querySelector('#view');
+const viewTabs = document.querySelector('.view-tabs');
+const viewButtons = [...viewTabs.querySelectorAll('button')];
 const main = board.closest('main');
 const viewNames = ['Blocks', 'Grid', 'Display'];
 const pannable = matchMedia('(orientation: portrait) and (max-width: 767px)');
@@ -44,7 +46,7 @@ function artwork(piece, candidate = false, preview = false) {
     const baseline = body ? 27 : piece.label === 'Byline' ? 39 : height - 12;
     const textX = piece.alignRight ? (body ? width - 17 : right) : (body ? 17 : 12);
     const text = lines.map((line, i) => `<tspan x="${textX}" dy="${i ? 19.75 : 0}">${line}</tspan>`).join('');
-    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${piece.label}: ${lines.join(' ')}">
+    return `<svg class="typeset" viewBox="0 0 ${width} ${height}" role="img" aria-label="${piece.label}: ${lines.join(' ')}">
       <path class="wire"${mirror} d="M12 12 H${right} L${lowerRight} ${height - 12} H12 Z M12 12 L${lowerRight} ${height - 12} M${right} 12 L12 ${height - 12}"/>
       <text y="${baseline}" text-anchor="${anchor}" font-size="${font}" font-weight="700">${text}</text>
     </svg>`;
@@ -81,16 +83,15 @@ for (const piece of pieces) {
   position(button, piece, piece);
   board.append(button);
   piece.button = button;
-  piece.preview = document.createElement('div');
-  piece.preview.className = 'typeset';
-  piece.preview.innerHTML = artwork(piece, false, true);
-  board.append(piece.preview);
+  button.insertAdjacentHTML('beforeend', artwork(piece, false, true));
   button.addEventListener('dblclick', () => {
     if (!piece.didDrag) toggleAlignment(piece);
   });
   button.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || piece.fallAnimation) return;
     piece.didDrag = false;
+    piece.pressFade?.cancel();
+    button.classList.add('pressed');
     const rect = button.getBoundingClientRect();
     const cell = board.getBoundingClientRect().width / columns;
     gesture = { piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY, dx: (event.clientX - rect.left) / cell, dy: (event.clientY - rect.top) / cell };
@@ -99,10 +100,9 @@ for (const piece of pieces) {
 function toggleAlignment(piece) {
   if (piece.button.disabled || piece.fallAnimation || move) return;
   piece.alignRight = !piece.alignRight;
-  piece.button.innerHTML = artwork(piece);
-  piece.preview.innerHTML = artwork(piece, false, true);
+  piece.button.innerHTML = artwork(piece) + artwork(piece, false, true);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    piece.button.querySelector('svg').animate([
+    piece.button.querySelector(main.dataset.view === 'grid' ? '.typeset' : 'svg').animate([
       { transform: 'translateY(0) scale(1)' },
       { transform: 'translateY(-9px) scale(1.045)', offset: .36, easing: 'ease-in' },
       { transform: 'translateY(0) scale(1.025, .975)', offset: .75, easing: 'ease-out' },
@@ -142,10 +142,9 @@ function applyView(index) {
   const next = viewNames[(viewIndex + 1) % viewNames.length];
   viewSwitch.setAttribute('aria-label', `Board view: ${view}. Switch to ${next}.`);
   main.dataset.view = view.toLowerCase();
+  viewButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
   for (const piece of pieces) {
-    piece.button.disabled = view !== 'Blocks';
-    piece.preview.hidden = piece.fallen;
-    position(piece.preview, piece, piece);
+    piece.button.disabled = view === 'Display';
   }
 }
 viewSwitch.addEventListener('pointerdown', event => {
@@ -168,6 +167,7 @@ viewSwitch.addEventListener('lostpointercapture', event => {
 viewSwitch.addEventListener('click', event => {
   if (!suppressSwitchClick || event.detail === 0) setView((requestedView + 1) % viewNames.length, true);
 });
+viewButtons.forEach((button, i) => button.addEventListener('click', () => setView(i, true)));
 function outOfBounds(piece, { x, y }) {
   return x < 0 || y < 0 || x + piece.w > columns || y + piece.h > rows;
 }
@@ -253,6 +253,7 @@ function dock(piece) {
 }
 function stackFallenPieces(animate = false) {
   const supports = [];
+  const floor = viewTabs.offsetHeight + 8;
   for (const button of document.querySelectorAll('.piece.fallen')) {
     const shell = button.querySelector('.shell');
     const { x, y, width, height } = shell.getBBox();
@@ -260,10 +261,11 @@ function stackFallenPieces(animate = false) {
     const scale = button.getBoundingClientRect().width / viewBox.width;
     const stroke = parseFloat(getComputedStyle(shell).strokeWidth) / 2;
     const origin = parseFloat(getComputedStyle(button).left);
-    const left = origin + (x - stroke) * scale;
-    const right = origin + (x + width + stroke) * scale;
+    const inset = shell.hasAttribute('transform') ? viewBox.width - x - width : x;
+    const left = origin + (inset - stroke) * scale;
+    const right = origin + (inset + width + stroke) * scale;
     const bottom = supports.reduce((level, support) =>
-      left < support.right && right > support.left ? Math.max(level, support.top) : level, 8);
+      left < support.right && right > support.left ? Math.max(level, support.top) : level, floor);
     const bottomInset = (viewBox.height - y - height - stroke) * scale;
     const offset = `${bottom - bottomInset}px`;
     if (button.style.getPropertyValue('--fallen-bottom') !== offset) {
@@ -348,14 +350,25 @@ window.addEventListener('pointermove', event => {
 });
 window.addEventListener('pointerup', event => {
   if (event.pointerId !== gesture?.id) return;
+  const { piece } = gesture;
+  piece.button.classList.remove('pressed');
   if (move?.mode === 'drag') {
     const { raw, target, outside } = dragTarget(event);
     if (outside || outOfBounds(move.piece, target)) fall(raw);
     else place(target);
+  } else if (main.dataset.view === 'grid' && piece.button.contains(document.elementFromPoint(event.clientX, event.clientY)) &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const wire = piece.button.querySelector('.wire');
+    piece.pressFade = wire.animate([
+      { fillOpacity: getComputedStyle(wire).fillOpacity },
+      { fillOpacity: .68, offset: .25 },
+      { fillOpacity: 0 },
+    ], { duration: 240, easing: 'ease-out' });
   }
   gesture = undefined;
 });
 function abandonGesture() {
+  gesture?.piece.button.classList.remove('pressed');
   gesture = undefined;
   if (move?.mode === 'drag') cancel();
 }
@@ -366,7 +379,7 @@ window.addEventListener('blur', abandonGesture);
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && move) {
     event.preventDefault();
-    gesture = undefined;
+    abandonGesture();
     cancel();
     return;
   }

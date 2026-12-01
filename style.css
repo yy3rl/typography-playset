@@ -238,6 +238,11 @@ main:not([data-view="blocks"]) .piece > svg:not(.typeset) {
     background: currentColor;
     transform: translateX(-50%);
   }
+  .piece.fallen {
+    position: absolute;
+    --dock-width: min(var(--fallen-width), calc(100vw - 16px), calc((var(--visible-height, 100dvh) - var(--tabs-height) - 16px) * var(--fallen-ratio) / 3));
+    bottom: var(--fallen-bottom, calc(var(--tabs-height) + 8px));
+  }
   .piece.lifted { z-index: 7; }
 }
 @media (orientation: portrait) and (max-width: 767px), (orientation: portrait) and (max-width: 1000px) and (any-pointer: coarse) {

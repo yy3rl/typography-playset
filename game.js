@@ -340,6 +340,7 @@ function updateVisibleHeight() {
   const visible = window.visualViewport;
   if (visible && visible.scale !== 1) return;
   main.style.setProperty('--visible-height', `${visible?.height ?? window.innerHeight}px`);
+  if (mobile.matches) stackFallenPieces();
 }
 function centerBoard() {
   if (!mobile.matches) return;

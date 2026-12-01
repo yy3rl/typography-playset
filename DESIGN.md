@@ -1,6 +1,6 @@
-# typlay
+# Typeset
 **Web game design · MVP**
-typlay is a single-player typography playset. Move a Title, Body text, and Byline around a pegboard to compose a miniature editorial layout. It borrows Battleship’s tactile grid and differently sized pieces, not its combat or guessing. The point is to try an arrangement, see how it reads, and try another. There is no timer, score, or correct answer.
+Typeset is a single-player typography playset. Move a Title, Body text, and Byline around a pegboard to compose a miniature editorial layout. It borrows Battleship’s tactile grid and differently sized pieces, not its combat or guessing. The point is to try an arrangement, see how it reads, and try another. There is no timer, score, or correct answer.
 ## The play experience
 The game opens directly onto the board with all three pieces in place.
 1. **Pick up** a piece by its dark peg or anywhere on its face. It rises above the board with a soft shadow.

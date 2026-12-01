@@ -50,6 +50,7 @@ main {
   color: #fff;
   cursor: grab;
   touch-action: none;
+  z-index: 1;
 }
 .piece svg, .candidate svg { display: block; width: 100%; height: 100%; }
 .piece text { font-family: "Playset Helvetica Neue", Arial, sans-serif; }
@@ -69,7 +70,8 @@ main {
 }
 .piece.fallen {
   position: fixed;
-  z-index: 3;
+  /* Docked pieces can overlap the bottom rows; keep placed pieces visible and clickable above them. */
+  z-index: 0;
   --dock-width: min(var(--fallen-width), calc(100vw - 16px));
   left: clamp(8px, var(--fallen-x), calc(100vw - var(--dock-width) - 8px));
   top: auto;

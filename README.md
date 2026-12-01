@@ -1,4 +1,4 @@
-# Type Fleet
+# typlay
 
 A single-player typography playset: move a Title, Body text, and Byline around a pegboard to compose a miniature editorial layout. See [DESIGN.md](DESIGN.md) for the full design.
 

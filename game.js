@@ -17,11 +17,13 @@ const viewport = document.querySelector('.board-viewport');
 const mobile = matchMedia('(max-width: 767px), (max-width: 1000px) and (any-pointer: coarse)');
 const portrait = matchMedia('(orientation: portrait)');
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+// Piece artwork is drawn at this many SVG units per cell; the fixed path coordinates below assume it.
+const cellArt = 74;
 let move;
 let gesture;
 function artwork(piece, candidate = false, preview = false) {
-  const width = piece.w * 74;
-  const height = piece.h * 74;
+  const width = piece.w * cellArt;
+  const height = piece.h * cellArt;
   const body = piece.label === 'Body text';
   const flipped = body && piece.alignRight;
   const mirror = flipped ? ` transform="translate(${width} 0) scale(-1 1)"` : '';
@@ -110,6 +112,8 @@ function toggleAlignment(piece) {
   if (piece.button.disabled || piece.fallAnimation || move) return;
   piece.alignRight = !piece.alignRight;
   piece.button.innerHTML = artwork(piece) + artwork(piece, false, true);
+  // Mirroring Body text moves its slanted edge, which can change what rests on it.
+  if (piece.fallen) stackFallenPieces(true);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     piece.button.querySelector(main.dataset.view === 'grid' ? '.typeset' : 'svg').animate([
       { transform: 'translateY(0) scale(1)' },
@@ -214,8 +218,9 @@ function preview(target, outside = false, raw) {
   if (move.mode === 'keyboard' && mobile.matches) {
     silhouette.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  const message = `${coordinates(target)}. ${error}`;
-  if (status.textContent !== message) status.textContent = message;
+  // Dragging announces only placement problems; the keyboard also announces each candidate cell.
+  const message = dragging ? error : `${coordinates(target)}. ${error}`;
+  if (message && status.textContent !== message) status.textContent = message;
 }
 function clear() {
   if (!move) return;
@@ -416,6 +421,33 @@ function dragTarget(event) {
   const outside = p.x < 0 || p.y < 0 || p.x >= columns || p.y >= rows;
   return { raw, target: { x: Math.round(raw.x), y: Math.round(raw.y) }, outside };
 }
+function updateDrag(pointer) {
+  const { raw, target, outside } = dragTarget(pointer);
+  positionOverlay(gesture.piece.button, raw, gesture.piece);
+  preview(target, outside, raw);
+}
+let edgeScroll;
+// Scroll the pannable board while a dragged piece is held near the edge of the visible board area.
+function scrollAtEdge() {
+  edgeScroll = undefined;
+  if (move?.mode !== 'drag' || !gesture?.last || !mobile.matches) return;
+  const { clientX, clientY } = gesture.last;
+  const rect = viewport.getBoundingClientRect();
+  const zone = 48;
+  const step = (low, high, value) => {
+    const depth = value < low + zone ? value - low - zone : value > high - zone ? value - high + zone : 0;
+    return Math.sign(depth) * Math.min(12, Math.ceil(Math.abs(depth) / 4));
+  };
+  const { scrollLeft, scrollTop } = viewport;
+  viewport.scrollLeft += step(rect.left, rect.right, clientX);
+  viewport.scrollTop += step(rect.top, rect.bottom, clientY);
+  if (viewport.scrollLeft === scrollLeft && viewport.scrollTop === scrollTop) return;
+  updateDrag(gesture.last);
+  edgeScroll = requestAnimationFrame(scrollAtEdge);
+}
+window.addEventListener('resize', () => {
+  if (move?.mode === 'drag' && gesture?.last) updateDrag(gesture.last);
+});
 window.addEventListener('pointermove', event => {
   if (event.pointerId !== gesture?.id) return;
   const { piece } = gesture;
@@ -431,9 +463,9 @@ window.addEventListener('pointermove', event => {
     piece.button.setPointerCapture(event.pointerId);
     piece.button.classList.add('lifted');
   }
-  const { raw, target, outside } = dragTarget(event);
-  positionOverlay(piece.button, raw, piece);
-  preview(target, outside, raw);
+  gesture.last = { clientX: event.clientX, clientY: event.clientY };
+  updateDrag(gesture.last);
+  if (mobile.matches && !edgeScroll) edgeScroll = requestAnimationFrame(scrollAtEdge);
 });
 window.addEventListener('pointerup', event => {
   if (event.pointerId !== gesture?.id) return;

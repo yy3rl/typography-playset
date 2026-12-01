@@ -363,7 +363,7 @@ viewport.addEventListener('pointerdown', event => {
   const fitScale = boardScale * Math.min((viewport.clientWidth - 24) / rect.width,
     (viewport.clientHeight - 24) / rect.height);
   boardPinch = {
-    distance: Math.max(distance, 1), scale: boardScale, minScale: Math.min(.75, fitScale),
+    distance: Math.max(distance, 1), scale: boardScale, minScale: .5 * fitScale,
     x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height,
   };
 }, true);

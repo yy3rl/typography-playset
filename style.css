@@ -46,7 +46,7 @@ main {
   padding: 0;
   border: 0;
   background: none;
-  color: #303030;
+  color: #fff;
   cursor: grab;
   touch-action: none;
 }

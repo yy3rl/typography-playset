@@ -14,7 +14,7 @@ const viewButtons = [...viewTabs.querySelectorAll('button')];
 const main = board.closest('main');
 const viewNames = ['Blocks', 'Grid', 'Display'];
 const viewport = document.querySelector('.board-viewport');
-const mobile = matchMedia('(max-width: 767px), (max-width: 1000px) and (pointer: coarse)');
+const mobile = matchMedia('(max-width: 767px), (max-width: 1000px) and (any-pointer: coarse)');
 const portrait = matchMedia('(orientation: portrait)');
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 let move;
@@ -331,6 +331,11 @@ function animateFall(piece, from) {
 const boardTouches = new Map();
 let boardScale = 1;
 let boardPinch;
+function updateVisibleHeight() {
+  const visible = window.visualViewport;
+  if (visible && visible.scale !== 1) return;
+  main.style.setProperty('--visible-height', `${visible?.height ?? window.innerHeight}px`);
+}
 function centerBoard() {
   if (!mobile.matches) return;
   viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
@@ -341,6 +346,9 @@ function resetBoardCamera() {
   viewport.style.removeProperty('--board-scale');
   centerBoard();
 }
+window.addEventListener('resize', updateVisibleHeight);
+window.visualViewport?.addEventListener('resize', updateVisibleHeight);
+updateVisibleHeight();
 mobile.addEventListener('change', resetBoardCamera);
 portrait.addEventListener('change', resetBoardCamera);
 centerBoard();

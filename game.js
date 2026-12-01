@@ -6,7 +6,7 @@ const pieces = [
   { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 34, baseline: 49, peg: 16 },
 ];
 const board = document.querySelector('.board');
-const outline = document.querySelector('.candidate');
+const silhouette = document.querySelector('.candidate');
 const hint = document.querySelector('#hint');
 const status = document.querySelector('#status');
 const defaultHint = hint.textContent;
@@ -49,10 +49,6 @@ for (const piece of pieces) {
     const p = point(event);
     gesture = { piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY, dx: p.x - piece.x, dy: p.y - piece.y };
   });
-  button.addEventListener('click', () => {
-    if (move?.piece === piece) cancel();
-    else start(piece, 'select');
-  });
 }
 function placementError(piece, { x, y }) {
   if (x < 0 || y < 0 || x + piece.w > columns || y + piece.h > rows) return 'Not enough room.';
@@ -69,27 +65,26 @@ function start(piece, mode) {
   clear();
   move = { piece, mode, target: { x: piece.x, y: piece.y } };
   piece.button.classList.add('selected');
+  silhouette.innerHTML = piece.button.innerHTML;
   if (mode === 'keyboard') preview(move.target);
-  if (mode === 'select') hint.textContent = 'Choose a dot to place the piece.';
   status.textContent = `${piece.label} picked up at ${coordinates(piece)}.`;
 }
 function preview(target, outside = false) {
   move.target = target;
   const { piece } = move;
   const error = outside ? 'Not enough room.' : placementError(piece, target);
-  position(outline, target, piece);
-  outline.hidden = false;
-  outline.classList.toggle('invalid', Boolean(error));
+  position(silhouette, target, piece);
+  silhouette.hidden = false;
+  silhouette.classList.toggle('invalid', Boolean(error));
   hint.textContent = error || defaultHint;
   status.textContent = `${coordinates(target)}. ${error}`;
 }
 function clear() {
   if (!move) return;
-  const { piece, ghost } = move;
-  ghost?.remove();
+  const { piece } = move;
   position(piece.button, piece, piece);
   piece.button.classList.remove('selected', 'lifted');
-  outline.hidden = true;
+  silhouette.hidden = true;
   hint.textContent = defaultHint;
   move = undefined;
 }
@@ -125,40 +120,24 @@ function dragTarget(event) {
   const outside = p.x < 0 || p.y < 0 || p.x >= columns || p.y >= rows;
   return { raw, target: { x: Math.round(raw.x), y: Math.round(raw.y) }, outside };
 }
-function lift(piece) {
-  start(piece, 'drag');
-  const ghost = document.createElement('div');
-  ghost.className = 'ghost';
-  ghost.setAttribute('aria-hidden', 'true');
-  ghost.innerHTML = piece.button.innerHTML;
-  position(ghost, piece, piece);
-  board.prepend(ghost);
-  move.ghost = ghost;
-  piece.button.classList.add('lifted');
-}
 window.addEventListener('pointermove', event => {
-  if (event.pointerId !== gesture?.id || gesture.canceled) return;
+  if (event.pointerId !== gesture?.id) return;
   const { piece } = gesture;
   if (move?.mode !== 'drag') {
     if (Math.hypot(event.clientX - gesture.clientX, event.clientY - gesture.clientY) < 5) return;
     piece.button.setPointerCapture(event.pointerId);
-    lift(piece);
+    start(piece, 'drag');
+    piece.button.classList.add('lifted');
   }
   const { raw, target, outside } = dragTarget(event);
   position(piece.button, raw, piece);
-  if (outline.hidden || target.x !== move.target.x || target.y !== move.target.y || outside !== gesture.outside) {
+  if (silhouette.hidden || target.x !== move.target.x || target.y !== move.target.y || outside !== gesture.outside) {
     preview(target, outside);
     gesture.outside = outside;
   }
 });
-function suppressReleaseClick() {
-  const stop = event => event.stopImmediatePropagation();
-  window.addEventListener('click', stop, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener('click', stop, true), 0);
-}
 window.addEventListener('pointerup', event => {
   if (event.pointerId !== gesture?.id) return;
-  if (move?.mode === 'drag' || gesture.canceled) suppressReleaseClick();
   if (move?.mode === 'drag') {
     const { target, outside } = dragTarget(event);
     place(target, outside);
@@ -173,15 +152,10 @@ window.addEventListener('pointercancel', event => {
   if (event.pointerId === gesture?.id) abandonGesture();
 });
 window.addEventListener('blur', abandonGesture);
-board.addEventListener('click', event => {
-  if (event.target !== board || move?.mode !== 'select') return;
-  const p = point(event);
-  place({ x: Math.floor(p.x), y: Math.floor(p.y) });
-});
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && move) {
     event.preventDefault();
-    if (gesture) gesture.canceled = true;
+    gesture = undefined;
     cancel();
     return;
   }

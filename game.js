@@ -7,13 +7,11 @@ const pieces = [
 ];
 const board = document.querySelector('.board');
 const silhouette = document.querySelector('.candidate');
-const hint = document.querySelector('#hint');
 const status = document.querySelector('#status');
-const defaultHint = hint.textContent;
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 let move;
 let gesture;
-function artwork(piece) {
+function artwork(piece, candidate = false) {
   const width = piece.w * 74;
   const height = piece.h * 74;
   const body = piece.label === 'Body text';
@@ -24,6 +22,18 @@ function artwork(piece) {
   const shape = body
     ? `<path ${paint} d="M22 12 H494 Q509 12 502 26 L449 128 Q445 136 435 136 H22 Q12 136 12 126 V22 Q12 12 22 12Z"/>`
     : `<rect ${paint} x="12" y="12" width="${width - 24}" height="${height - 24}" rx="10"/>`;
+  if (candidate) {
+    return `<svg viewBox="0 0 ${width} ${height}">
+      ${shape}
+      <clipPath id="drop-shape">${shape}</clipPath>
+      <pattern id="warning-bars" patternUnits="userSpaceOnUse" width="50" height="50" patternTransform="skewX(-39)">
+        <rect width="28" height="50" fill="#a0a0a0" fill-opacity=".42"/>
+      </pattern>
+      <g class="warning" clip-path="url(#drop-shape)">
+        <rect class="warning-track" x="-50" width="${width + 50}" height="${height}" fill="url(#warning-bars)"/>
+      </g>
+    </svg>`;
+  }
   return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">
     ${shape}
     <text x="${piece.labelX}" y="${piece.baseline}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
@@ -65,19 +75,21 @@ function start(piece, mode) {
   clear();
   move = { piece, mode, target: { x: piece.x, y: piece.y } };
   piece.button.classList.add('selected');
-  silhouette.innerHTML = piece.button.innerHTML;
+  silhouette.innerHTML = artwork(piece, true);
   if (mode === 'keyboard') preview(move.target);
   status.textContent = `${piece.label} picked up at ${coordinates(piece)}.`;
 }
-function preview(target, outside = false) {
+function preview(target, outside = false, raw) {
   move.target = target;
   const { piece } = move;
   const error = outside ? 'Not enough room.' : placementError(piece, target);
-  position(silhouette, target, piece);
+  // Offset the unsnapped warning so it peeks out from behind the lifted piece.
+  const anchor = error && raw ? { x: raw.x - .45, y: raw.y - .25 } : target;
+  position(silhouette, anchor, piece);
   silhouette.hidden = false;
   silhouette.classList.toggle('invalid', Boolean(error));
-  hint.textContent = error || defaultHint;
-  status.textContent = `${coordinates(target)}. ${error}`;
+  const message = `${coordinates(target)}. ${error}`;
+  if (status.textContent !== message) status.textContent = message;
 }
 function clear() {
   if (!move) return;
@@ -85,7 +97,6 @@ function clear() {
   position(piece.button, piece, piece);
   piece.button.classList.remove('selected', 'lifted');
   silhouette.hidden = true;
-  hint.textContent = defaultHint;
   move = undefined;
 }
 function cancel() {
@@ -101,7 +112,6 @@ function place(target, outside = false) {
   if (error) {
     if (mode === 'drag') clear();
     else preview(target);
-    hint.textContent = error;
     status.textContent = error;
     return;
   }
@@ -131,10 +141,7 @@ window.addEventListener('pointermove', event => {
   }
   const { raw, target, outside } = dragTarget(event);
   position(piece.button, raw, piece);
-  if (silhouette.hidden || target.x !== move.target.x || target.y !== move.target.y || outside !== gesture.outside) {
-    preview(target, outside);
-    gesture.outside = outside;
-  }
+  preview(target, outside, raw);
 });
 window.addEventListener('pointerup', event => {
   if (event.pointerId !== gesture?.id) return;

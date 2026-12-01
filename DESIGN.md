@@ -2,14 +2,14 @@
 **Web game design · MVP**
 Type Fleet is a single-player typography playset. Move a Title, Body text, and Byline around a pegboard to compose a miniature editorial layout. It borrows Battleship’s tactile grid and differently sized pieces, not its combat or guessing. The point is to try an arrangement, see how it reads, and try another. There is no timer, score, or correct answer.
 ## The play experience
-The game opens directly onto the board with all three pieces in place. A quiet hint below it says: **“Move the pieces to make a layout.”**
+The game opens directly onto the board with all three pieces in place.
 1. **Pick up** a piece by its dark peg or anywhere on its face. It rises above the board with a soft shadow.
 2. **Move** the piece freely while a gray silhouette of the piece marks its snapped destination. Size and orientation stay fixed.
 3. **Place** it by releasing. A valid drop snaps into place; an invalid drop returns the piece to its origin without moving anything else.
 4. **Compare and rearrange.** Align the left edges, leave more space between title and body, or put the byline above the title. The same three pieces can read differently without changing a word.
 The starting layout is deliberately unfinished: Title and Body text share a left edge, while Byline sits farther down and to the right. This gives the player something obvious to change without teaching a single “correct” layout.
 ## Art direction
-Use the supplied image as the visual target: a light-gray tabletop, an even field of darker-gray dots, and three bright pieces surrounded by generous negative space. Put the hint below the board; no toolbar is needed. Avoid permanent coordinate labels and visible cell lines.
+Use the supplied image as the visual target: a light-gray tabletop, an even field of darker-gray dots, and three bright pieces surrounded by generous negative space. Keep the board free of a toolbar or footer text. Avoid permanent coordinate labels and visible cell lines.
 | Element | Visual treatment |
 |---|---|
 | Board | Light gray (`#E4E4E4`), muted gray dots (`#999999`), a fine dark perimeter, and generous margins. |
@@ -18,7 +18,7 @@ Use the supplied image as the visual target: a light-gray tabletop, an even fiel
 | Byline | Shallow blue rounded rectangle; fill `#79AEF9`, outline `#247DFF`. Medium bold label, left-aligned and vertically centered. |
 | Pegs | One charcoal circular grip per piece with a small upper-left highlight; use a smaller peg on Byline. |
 | Lifted piece | Soft offset shadow, drawn above other pieces. The reference shows Body text mid-drag; on load, all pieces are settled and there is no drop silhouette. |
-Start with the reference palette, but don’t treat its white labels as a requirement. Use dark labels or adjust fills where needed for WCAG AA contrast. Labels, silhouettes, and placement messages keep the board readable without relying on color alone.
+Use white Helvetica Neue Bold labels, as in the reference. Silhouettes, warning patterns, and screen-reader announcements distinguish placement states without relying on color alone.
 ## Board and placement
 The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A piece’s anchor is the top-left cell of its footprint; the coordinates below are zero-based. Inset the artwork slightly from the footprint so touching pieces still have a visible gap.
 | Piece | Footprint (columns × rows) | Starting anchor (column, row) |
@@ -28,7 +28,7 @@ The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A 
 | Byline | 5 × 1 | (5, 11) |
 - Snap to the nearest anchor without changing the pointer’s offset from the piece on pickup. The peg is a visual grip, not a separate control.
 - Reserve the full rectangular footprint of each piece, including Body text’s cut-away corner. Pieces may touch but cannot share cells. Ignore the active piece’s original footprint when checking its own move.
-- A candidate is invalid if any part of its footprint is off the board or overlaps another piece. Fade the borderless silhouette and give a short reason, such as **“Overlaps Title”** or **“Not enough room.”** Canceling, dropping outside the board, or placing at the original anchor leaves the layout unchanged.
+- A candidate is invalid if any part of its footprint is off the board or overlaps another piece. Replace the silhouette with scrolling diagonal warning bars for any invalid candidate. During a drag, the warning follows the piece without snapping, offset so it remains visible behind the piece. The warning can extend beyond the grid, but the piece cannot be placed there. Announce the reason to assistive technology without displaying footer text. Canceling, dropping outside the board, or placing at the original anchor leaves the layout unchanged.
 - Start with the same arrangement each time the game loads.
 ## Input, accessibility, and small screens
 | Input | Behavior |

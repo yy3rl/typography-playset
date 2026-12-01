@@ -89,14 +89,21 @@ for (const piece of pieces) {
   button.addEventListener('dblclick', () => {
     if (!piece.didDrag) toggleAlignment(piece);
   });
+  button.addEventListener('blur', () => {
+    if (move?.mode !== 'keyboard' || move.piece !== piece) return;
+    cancel(false);
+  });
   button.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || piece.fallAnimation || boardPinch) return;
+    if (gesture || !event.isPrimary || event.button !== 0 || piece.fallAnimation || boardPinch) return;
     piece.didDrag = false;
     piece.pressFade?.cancel();
     button.classList.add('pressed');
     const rect = button.getBoundingClientRect();
-    const cell = board.getBoundingClientRect().width / columns;
-    gesture = { piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY, dx: (event.clientX - rect.left) / cell, dy: (event.clientY - rect.top) / cell };
+    gesture = {
+      piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY,
+      dx: (event.clientX - rect.left) / rect.width * piece.w,
+      dy: (event.clientY - rect.top) / rect.height * piece.h,
+    };
   });
 }
 function toggleAlignment(piece) {
@@ -219,11 +226,11 @@ function clear() {
   silhouette.hidden = true;
   move = undefined;
 }
-function cancel() {
+function cancel(restoreFocus = true) {
   if (!move) return;
   const { piece } = move;
   clear();
-  piece.button.focus({ preventScroll: true });
+  if (restoreFocus) piece.button.focus({ preventScroll: true });
   status.textContent = `${piece.label} returned to ${piece.fallen ? 'the bottom of the screen' : coordinates(piece)}.`;
 }
 function place(target) {

@@ -18,7 +18,7 @@ Use the supplied image as the visual target: a light-gray tabletop, an even fiel
 | Byline | Shallow blue rounded rectangle; fill `#79AEF9`, outline `#247DFF`. Medium bold label, left-aligned and vertically centered. |
 | Pegs | One charcoal circular grip per piece with a small upper-left highlight; use a smaller peg on Byline. |
 | Lifted piece | Soft offset shadow, drawn above other pieces. The reference shows Body text mid-drag; on load, all pieces are settled and there is no drop silhouette. |
-Use white Helvetica Neue Bold labels, as in the reference. Silhouettes, warning patterns, and screen-reader announcements distinguish placement states without relying on color alone.
+Use charcoal Helvetica Neue Bold labels for contrast against the colored pieces. Silhouettes, warning patterns, and screen-reader announcements distinguish placement states without relying on color alone.
 ## Board and placement
 The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A piece’s anchor is the top-left cell of its footprint; the coordinates below are zero-based. Inset the artwork slightly from the footprint so touching pieces still have a visible gap.
 | Piece | Footprint (columns × rows) | Starting anchor (column, row) |

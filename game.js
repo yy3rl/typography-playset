@@ -67,7 +67,7 @@ function artwork(piece, candidate = false, preview = false) {
   }
   return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">
     ${shape}
-    <text x="${piece.alignRight ? width - piece.labelX : piece.labelX}" y="${piece.baseline}" text-anchor="${anchor}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
+    <text x="${piece.alignRight ? width - piece.labelX : piece.labelX}" y="${piece.baseline}" text-anchor="${anchor}" fill="#fff" font-size="${piece.font}" font-weight="700">${piece.label}</text>
     <circle cx="${cx + 4}" cy="${cy + 6}" r="${r}" fill="#000" opacity=".11"/>
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="#474747"/>
     <path d="M${cx - r * .76},${cy - r * .19} Q${cx - r * .54},${cy - r * .77} ${cx + r * .05},${cy - r * .81}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>

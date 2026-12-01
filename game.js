@@ -1,27 +1,54 @@
 const columns = 16;
 const rows = 13;
 const pieces = [
-  { label: 'Title', x: 2, y: 5, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 72, labelX: 32, baseline: 116, peg: 21 },
-  { label: 'Body text', x: 2, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 22, labelX: 33, baseline: 48, peg: 21 },
-  { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 32, labelX: 22, baseline: 47, peg: 16 },
+  { label: 'Title', x: 2, y: 5, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 72, labelX: 26.064, baseline: 116, peg: 21 },
+  { label: 'Body text', x: 2, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 22, labelX: 25.482, baseline: 48, peg: 21 },
+  { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 32, labelX: 24.792, baseline: 47, peg: 16 },
 ];
 const board = document.querySelector('.board');
 const silhouette = document.querySelector('.candidate');
 const status = document.querySelector('#status');
+const viewSwitch = document.querySelector('#view');
+const main = board.closest('main');
+const viewNames = ['Blocks', 'Grid', 'Display'];
+const pannable = matchMedia('(orientation: portrait) and (max-width: 767px)');
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 let move;
 let gesture;
-function artwork(piece, candidate = false) {
+function artwork(piece, candidate = false, preview = false) {
   const width = piece.w * 74;
   const height = piece.h * 74;
   const body = piece.label === 'Body text';
-  const cx = width / 2 - (body ? 20 : 0);
+  const flipped = body && piece.alignRight;
+  const mirror = flipped ? ` transform="translate(${width} 0) scale(-1 1)"` : '';
+  const cx = width / 2 + (body ? (flipped ? 20 : -20) : 0);
   const cy = height / 2;
   const r = piece.peg;
+  const anchor = piece.alignRight ? 'end' : 'start';
   const paint = `class="shell" fill="${piece.fill}" stroke="${piece.stroke}" stroke-width="5"`;
   const shape = body
-    ? `<path ${paint} d="M22 12 H494 Q509 12 502 26 L449 128 Q445 136 435 136 H22 Q12 136 12 126 V22 Q12 12 22 12Z"/>`
+    ? `<path ${paint}${mirror} d="M22 12 H494 Q509 12 502 26 L449 128 Q445 136 435 136 H22 Q12 136 12 126 V22 Q12 12 22 12Z"/>`
     : `<rect ${paint} x="12" y="12" width="${width - 24}" height="${height - 24}" rx="10"/>`;
+  if (preview) {
+    const right = body ? 502 : width - 12;
+    const lowerRight = body ? 445 : right;
+    const lines = body ? [
+      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do',
+      'eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+      'Ut enim ad minim veniam, quis nostrud exercitation ullamco',
+      'laboris nisi ut aliquip ex ea commodo consequat. Duis aute',
+      'irure dolor in reprehenderit in voluptate velit esse cillum',
+      'dolore eu fugiat nulla pariatur.',
+    ] : [piece.label === 'Title' ? 'Lorem ipsum' : 'Lorem ipsum dolor'];
+    const font = body ? 16.25 : piece.label === 'Title' ? 94 : 37;
+    const baseline = body ? 27 : piece.label === 'Byline' ? 39 : height - 12;
+    const textX = piece.alignRight ? (body ? width - 17 : right) : (body ? 17 : 12);
+    const text = lines.map((line, i) => `<tspan x="${textX}" dy="${i ? 19.75 : 0}">${line}</tspan>`).join('');
+    return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${piece.label}: ${lines.join(' ')}">
+      <path class="wire"${mirror} d="M12 12 H${right} L${lowerRight} ${height - 12} H12 Z M12 12 L${lowerRight} ${height - 12} M${right} 12 L12 ${height - 12}"/>
+      <text y="${baseline}" text-anchor="${anchor}" font-size="${font}" font-weight="700">${text}</text>
+    </svg>`;
+  }
   if (candidate) {
     return `<svg viewBox="0 0 ${width} ${height}">
       ${shape}
@@ -36,7 +63,7 @@ function artwork(piece, candidate = false) {
   }
   return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">
     ${shape}
-    <text x="${piece.labelX}" y="${piece.baseline}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
+    <text x="${piece.alignRight ? width - piece.labelX : piece.labelX}" y="${piece.baseline}" text-anchor="${anchor}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
     <circle cx="${cx + 4}" cy="${cy + 6}" r="${r}" fill="#000" opacity=".11"/>
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="#474747"/>
     <path d="M${cx - r * .76},${cy - r * .19} Q${cx - r * .54},${cy - r * .77} ${cx + r * .05},${cy - r * .81}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
@@ -54,15 +81,99 @@ for (const piece of pieces) {
   position(button, piece, piece);
   board.append(button);
   piece.button = button;
+  piece.preview = document.createElement('div');
+  piece.preview.className = 'typeset';
+  piece.preview.innerHTML = artwork(piece, false, true);
+  board.append(piece.preview);
+  button.addEventListener('dblclick', () => {
+    if (!piece.didDrag) toggleAlignment(piece);
+  });
   button.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    const p = point(event);
-    gesture = { piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY, dx: p.x - piece.x, dy: p.y - piece.y };
+    if (!event.isPrimary || event.button !== 0 || piece.fallAnimation) return;
+    piece.didDrag = false;
+    const rect = button.getBoundingClientRect();
+    const cell = board.getBoundingClientRect().width / columns;
+    gesture = { piece, id: event.pointerId, clientX: event.clientX, clientY: event.clientY, dx: (event.clientX - rect.left) / cell, dy: (event.clientY - rect.top) / cell };
   });
 }
+function toggleAlignment(piece) {
+  if (piece.button.disabled || piece.fallAnimation || move) return;
+  piece.alignRight = !piece.alignRight;
+  piece.button.innerHTML = artwork(piece);
+  piece.preview.innerHTML = artwork(piece, false, true);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    piece.button.querySelector('svg').animate([
+      { transform: 'translateY(0) scale(1)' },
+      { transform: 'translateY(-9px) scale(1.045)', offset: .36, easing: 'ease-in' },
+      { transform: 'translateY(0) scale(1.025, .975)', offset: .75, easing: 'ease-out' },
+      { transform: 'translateY(0) scale(1)' },
+    ], { duration: 300 });
+  }
+  status.textContent = `${piece.label} aligned ${piece.alignRight ? 'right' : 'left'}.`;
+}
+let viewIndex = 0;
+let switchDrag;
+let suppressSwitchClick = false;
+let requestedView = 0;
+let viewTransition;
+function setView(index, crossfade = false) {
+  if (index === requestedView && (crossfade || !viewTransition)) return;
+  requestedView = index;
+  viewTransition?.skipTransition();
+  viewTransition = undefined;
+  if (crossfade && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const transition = document.startViewTransition(() => {
+      if (viewTransition === transition) applyView(index);
+    });
+    viewTransition = transition;
+    transition.finished.then(() => {
+      if (viewTransition === transition) viewTransition = undefined;
+    });
+  } else {
+    applyView(index);
+  }
+}
+function applyView(index) {
+  if (index === viewIndex) return;
+  abandonGesture();
+  clear();
+  viewIndex = index;
+  const view = viewNames[viewIndex];
+  const next = viewNames[(viewIndex + 1) % viewNames.length];
+  viewSwitch.setAttribute('aria-label', `Board view: ${view}. Switch to ${next}.`);
+  main.dataset.view = view.toLowerCase();
+  for (const piece of pieces) {
+    piece.button.disabled = view !== 'Blocks';
+    piece.preview.hidden = piece.fallen;
+    position(piece.preview, piece, piece);
+  }
+}
+viewSwitch.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  suppressSwitchClick = false;
+  switchDrag = { id: event.pointerId, y: event.clientY };
+  viewSwitch.setPointerCapture(event.pointerId);
+});
+viewSwitch.addEventListener('pointermove', event => {
+  if (switchDrag?.id !== event.pointerId) return;
+  if (!suppressSwitchClick && Math.abs(event.clientY - switchDrag.y) < 5) return;
+  suppressSwitchClick = true;
+  const { top, height } = viewSwitch.getBoundingClientRect();
+  const fraction = (event.clientY - top) / height;
+  setView(fraction < .38 ? 0 : fraction > .62 ? 2 : 1);
+});
+viewSwitch.addEventListener('lostpointercapture', event => {
+  if (switchDrag?.id === event.pointerId) switchDrag = undefined;
+});
+viewSwitch.addEventListener('click', event => {
+  if (!suppressSwitchClick || event.detail === 0) setView((requestedView + 1) % viewNames.length, true);
+});
+function outOfBounds(piece, { x, y }) {
+  return x < 0 || y < 0 || x + piece.w > columns || y + piece.h > rows;
+}
 function placementError(piece, { x, y }) {
-  if (x < 0 || y < 0 || x + piece.w > columns || y + piece.h > rows) return 'Not enough room.';
-  const overlap = pieces.find(other => other !== piece &&
+  if (outOfBounds(piece, { x, y })) return 'Not enough room.';
+  const overlap = pieces.find(other => other !== piece && !other.fallen &&
     x < other.x + other.w && x + piece.w > other.x &&
     y < other.y + other.h && y + piece.h > other.y);
   return overlap ? `Overlaps ${overlap.label}.` : '';
@@ -77,7 +188,7 @@ function start(piece, mode) {
   piece.button.classList.add('selected');
   silhouette.innerHTML = artwork(piece, true);
   if (mode === 'keyboard') preview(move.target);
-  status.textContent = `${piece.label} picked up at ${coordinates(piece)}.`;
+  status.textContent = `${piece.label} picked up at ${piece.fallen ? 'the bottom of the screen' : coordinates(piece)}.`;
 }
 function preview(target, outside = false, raw) {
   move.target = target;
@@ -85,16 +196,23 @@ function preview(target, outside = false, raw) {
   const error = outside ? 'Not enough room.' : placementError(piece, target);
   // Offset the unsnapped warning so it peeks out from behind the lifted piece.
   const anchor = error && raw ? { x: raw.x - .45, y: raw.y - .25 } : target;
-  position(silhouette, anchor, piece);
+  const dragging = move.mode === 'drag';
+  silhouette.classList.toggle('drag-preview', dragging);
+  if (dragging) positionOverlay(silhouette, anchor, piece);
+  else position(silhouette, anchor, piece);
   silhouette.hidden = false;
   silhouette.classList.toggle('invalid', Boolean(error));
+  if (move.mode === 'keyboard' && pannable.matches) {
+    silhouette.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   const message = `${coordinates(target)}. ${error}`;
   if (status.textContent !== message) status.textContent = message;
 }
 function clear() {
   if (!move) return;
   const { piece } = move;
-  position(piece.button, piece, piece);
+  if (piece.fallen) dock(piece);
+  else position(piece.button, piece, piece);
   piece.button.classList.remove('selected', 'lifted');
   silhouette.hidden = true;
   move = undefined;
@@ -104,11 +222,11 @@ function cancel() {
   const { piece } = move;
   clear();
   piece.button.focus({ preventScroll: true });
-  status.textContent = `${piece.label} returned to ${coordinates(piece)}.`;
+  status.textContent = `${piece.label} returned to ${piece.fallen ? 'the bottom of the screen' : coordinates(piece)}.`;
 }
-function place(target, outside = false) {
+function place(target) {
   const { piece, mode } = move;
-  const error = outside ? 'Not enough room.' : placementError(piece, target);
+  const error = placementError(piece, target);
   if (error) {
     if (mode === 'drag') clear();
     else preview(target);
@@ -116,9 +234,88 @@ function place(target, outside = false) {
     return;
   }
   Object.assign(piece, target);
+  piece.fallen = false;
+  if (piece.button.parentElement !== board) {
+    board.append(piece.button);
+    piece.button.classList.remove('fallen');
+    stackFallenPieces(true);
+  }
   clear();
   piece.button.focus({ preventScroll: true });
   status.textContent = `${piece.label} placed at ${coordinates(piece)}.`;
+}
+function dock(piece) {
+  const { button } = piece;
+  if (button.classList.contains('fallen')) return;
+  board.closest('main').append(button);
+  button.classList.add('fallen');
+  stackFallenPieces();
+}
+function stackFallenPieces(animate = false) {
+  const supports = [];
+  for (const button of document.querySelectorAll('.piece.fallen')) {
+    const shell = button.querySelector('.shell');
+    const { x, y, width, height } = shell.getBBox();
+    const viewBox = shell.ownerSVGElement.viewBox.baseVal;
+    const scale = button.getBoundingClientRect().width / viewBox.width;
+    const stroke = parseFloat(getComputedStyle(shell).strokeWidth) / 2;
+    const origin = parseFloat(getComputedStyle(button).left);
+    const left = origin + (x - stroke) * scale;
+    const right = origin + (x + width + stroke) * scale;
+    const bottom = supports.reduce((level, support) =>
+      left < support.right && right > support.left ? Math.max(level, support.top) : level, 8);
+    const bottomInset = (viewBox.height - y - height - stroke) * scale;
+    const offset = `${bottom - bottomInset}px`;
+    if (button.style.getPropertyValue('--fallen-bottom') !== offset) {
+      const from = animate ? button.getBoundingClientRect() : null;
+      button.style.setProperty('--fallen-bottom', offset);
+      if (from) animateFall(pieces.find(piece => piece.button === button), from);
+    }
+    supports.push({ left, right, top: bottom + (height + 2 * stroke) * scale });
+  }
+}
+window.addEventListener('resize', () => stackFallenPieces());
+function positionOverlay(element, { x, y }, { w, h }) {
+  const rect = board.getBoundingClientRect();
+  const cell = rect.width / columns;
+  const { style } = element;
+  style.setProperty('--drag-left', `${rect.left + x * cell}px`);
+  style.setProperty('--drag-top', `${rect.top + y * cell}px`);
+  style.setProperty('--drag-width', `${w * cell}px`);
+  style.setProperty('--drag-height', `${h * cell}px`);
+}
+function fall(raw) {
+  const { piece } = move;
+  const { button } = piece;
+  positionOverlay(piece.button, raw, piece);
+  const from = button.getBoundingClientRect();
+  button.style.setProperty('--fallen-x', `${from.left}px`);
+  button.style.setProperty('--fallen-width', `${from.width}px`);
+  button.style.setProperty('--fallen-ratio', piece.w / piece.h);
+  piece.fallen = true;
+  clear();
+  button.focus({ preventScroll: true });
+  status.textContent = `${piece.label} fell below the board.`;
+  animateFall(piece, from);
+}
+function animateFall(piece, from) {
+  piece.fallAnimation?.cancel();
+  const { button } = piece;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const to = button.getBoundingClientRect();
+  const distance = to.top - from.top;
+  if (distance <= 0) return;
+  const gravity = 4800; // CSS pixels per second squared.
+  const duration = 1000 * Math.sqrt(2 * distance / gravity);
+  // With x linear in time, this curve gives y = t squared.
+  const animation = piece.fallAnimation = button.animate([
+    { transform: `translate(${from.left - to.left}px, ${-distance}px)` },
+    { transform: 'translate(0, 0)' },
+  ], { duration, easing: 'cubic-bezier(.333333, 0, .666667, .333333)' });
+  const finish = () => {
+    if (piece.fallAnimation === animation) piece.fallAnimation = undefined;
+  };
+  animation.finished.then(finish, finish);
 }
 function point(event) {
   const rect = board.getBoundingClientRect();
@@ -135,19 +332,26 @@ window.addEventListener('pointermove', event => {
   const { piece } = gesture;
   if (move?.mode !== 'drag') {
     if (Math.hypot(event.clientX - gesture.clientX, event.clientY - gesture.clientY) < 5) return;
-    piece.button.setPointerCapture(event.pointerId);
+    piece.didDrag = true;
     start(piece, 'drag');
+    if (piece.fallen) {
+      board.append(piece.button);
+      piece.button.classList.remove('fallen');
+      stackFallenPieces(true);
+    }
+    piece.button.setPointerCapture(event.pointerId);
     piece.button.classList.add('lifted');
   }
   const { raw, target, outside } = dragTarget(event);
-  position(piece.button, raw, piece);
+  positionOverlay(piece.button, raw, piece);
   preview(target, outside, raw);
 });
 window.addEventListener('pointerup', event => {
   if (event.pointerId !== gesture?.id) return;
   if (move?.mode === 'drag') {
-    const { target, outside } = dragTarget(event);
-    place(target, outside);
+    const { raw, target, outside } = dragTarget(event);
+    if (outside || outOfBounds(move.piece, target)) fall(raw);
+    else place(target);
   }
   gesture = undefined;
 });
@@ -167,8 +371,10 @@ window.addEventListener('keydown', event => {
     return;
   }
   const piece = pieces.find(item => item.button === event.target);
-  if (!piece || move?.mode === 'drag') return;
-  if (event.key === 'Enter' || event.key === ' ') {
+  if (!piece || piece.button.disabled || piece.fallAnimation || move?.mode === 'drag') return;
+  if (event.key.toLowerCase() === 'a' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (!event.repeat) toggleAlignment(piece);
+  } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     if (event.repeat) return;
     if (move?.piece === piece && move.mode === 'keyboard') place(move.target);

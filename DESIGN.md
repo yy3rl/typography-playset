@@ -18,7 +18,7 @@ Use the supplied image as the visual target: a light-gray tabletop, an even fiel
 | Byline | Shallow blue rounded rectangle; fill `#79AEF9`, outline `#247DFF`. Medium bold label, left-aligned and vertically centered. |
 | Pegs | One charcoal circular grip per piece with a small upper-left highlight; use a smaller peg on Byline. |
 | Lifted piece | Soft offset shadow, drawn above other pieces. The reference shows Body text mid-drag; on load, all pieces are settled and there is no drop silhouette. |
-Start with the reference palette, but don’t treat its white labels as a requirement. Use dark labels or adjust fills where needed for WCAG AA contrast. Labels, silhouettes, and distinct outline styles keep the board readable without relying on color alone.
+Start with the reference palette, but don’t treat its white labels as a requirement. Use dark labels or adjust fills where needed for WCAG AA contrast. Labels, silhouettes, and placement messages keep the board readable without relying on color alone.
 ## Board and placement
 The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A piece’s anchor is the top-left cell of its footprint; the coordinates below are zero-based. Inset the artwork slightly from the footprint so touching pieces still have a visible gap.
 | Piece | Footprint (columns × rows) | Starting anchor (column, row) |
@@ -28,7 +28,7 @@ The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A 
 | Byline | 5 × 1 | (5, 11) |
 - Snap to the nearest anchor without changing the pointer’s offset from the piece on pickup. The peg is a visual grip, not a separate control.
 - Reserve the full rectangular footprint of each piece, including Body text’s cut-away corner. Pieces may touch but cannot share cells. Ignore the active piece’s original footprint when checking its own move.
-- A candidate is invalid if any part of its footprint is off the board or overlaps another piece. Show the piece's silhouette as a dashed outline and give a short reason, such as **“Overlaps Title”** or **“Not enough room.”** Canceling, dropping outside the board, or placing at the original anchor leaves the layout unchanged.
+- A candidate is invalid if any part of its footprint is off the board or overlaps another piece. Fade the borderless silhouette and give a short reason, such as **“Overlaps Title”** or **“Not enough room.”** Canceling, dropping outside the board, or placing at the original anchor leaves the layout unchanged.
 - Start with the same arrangement each time the game loads.
 ## Input, accessibility, and small screens
 | Input | Behavior |

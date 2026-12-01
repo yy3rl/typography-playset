@@ -1,9 +1,9 @@
 const columns = 16;
 const rows = 13;
 const pieces = [
-  { label: 'Title', x: 2, y: 5, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 68, baseline: 112, peg: 21 },
-  { label: 'Body text', x: 2, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 33, baseline: 48, peg: 21 },
-  { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 34, baseline: 49, peg: 16 },
+  { label: 'Title', x: 2, y: 5, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 72, labelX: 32, baseline: 116, peg: 21 },
+  { label: 'Body text', x: 2, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 22, labelX: 33, baseline: 48, peg: 21 },
+  { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 32, labelX: 22, baseline: 47, peg: 16 },
 ];
 const board = document.querySelector('.board');
 const silhouette = document.querySelector('.candidate');
@@ -26,7 +26,7 @@ function artwork(piece) {
     : `<rect ${paint} x="12" y="12" width="${width - 24}" height="${height - 24}" rx="10"/>`;
   return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">
     ${shape}
-    <text x="${piece.h === 1 ? 22 : 33}" y="${piece.baseline}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
+    <text x="${piece.labelX}" y="${piece.baseline}" fill="currentColor" font-size="${piece.font}" font-weight="700">${piece.label}</text>
     <circle cx="${cx + 4}" cy="${cy + 6}" r="${r}" fill="#000" opacity=".11"/>
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="#474747"/>
     <path d="M${cx - r * .76},${cy - r * .19} Q${cx - r * .54},${cy - r * .77} ${cx + r * .05},${cy - r * .81}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>

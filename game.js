@@ -360,8 +360,10 @@ viewport.addEventListener('pointerdown', event => {
   abandonGesture();
   const { x, y, distance } = pinchPoints();
   const rect = board.getBoundingClientRect();
+  const fitScale = boardScale * Math.min((viewport.clientWidth - 24) / rect.width,
+    (viewport.clientHeight - 24) / rect.height);
   boardPinch = {
-    distance: Math.max(distance, 1), scale: boardScale,
+    distance: Math.max(distance, 1), scale: boardScale, minScale: Math.min(.75, fitScale),
     x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height,
   };
 }, true);
@@ -377,7 +379,7 @@ window.addEventListener('pointermove', event => {
   touch.y = y;
   if (!boardPinch) return;
   const center = pinchPoints();
-  boardScale = Math.max(1, Math.min(4, boardPinch.scale * center.distance / boardPinch.distance));
+  boardScale = Math.max(boardPinch.minScale, Math.min(4, boardPinch.scale * center.distance / boardPinch.distance));
   viewport.style.setProperty('--board-scale', boardScale);
   // Keep the same board point under the midpoint as the scrollable stage resizes.
   const rect = board.getBoundingClientRect();

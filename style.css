@@ -175,6 +175,7 @@ main:not([data-view="blocks"]) .piece > svg:not(.typeset) {
     width: 100%;
     height: calc(100% - var(--tabs-height));
     overflow: auto;
+    scrollbar-width: none;
     overscroll-behavior: contain;
     touch-action: none;
   }

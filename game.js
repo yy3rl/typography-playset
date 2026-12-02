@@ -115,7 +115,7 @@ function toggleAlignment(piece) {
   if (piece.button.disabled || piece.fallAnimation || move) return;
   piece.alignRight = !piece.alignRight;
   piece.button.innerHTML = artwork(piece) + artwork(piece, false, true);
-  // Mirroring Body text moves its slanted edge, which can change what rests on it.
+  // Mirroring Body text shifts its horizontal insets, which can change what rests on it.
   if (piece.fallen) stackFallenPieces(true);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     piece.button.querySelector(main.dataset.view === 'grid' ? '.typeset' : 'svg').animate([
@@ -239,7 +239,7 @@ function coordinates({ x, y }) {
 }
 function start(piece, mode) {
   clear();
-  move = { piece, mode, target: { x: piece.x, y: piece.y } };
+  move = { piece, mode, target: { x: piece.x, y: piece.y }, error: '' };
   piece.button.classList.add('selected');
   silhouette.innerHTML = artwork(piece, true);
   if (mode === 'keyboard') preview(move.target);
@@ -260,9 +260,13 @@ function preview(target, outside = false, raw) {
   if (move.mode === 'keyboard' && mobile.matches) {
     silhouette.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  // Dragging announces only placement problems; the keyboard also announces each candidate cell.
-  const message = dragging ? error : `${coordinates(target)}. ${error}`;
-  if (message && status.textContent !== message) status.textContent = message;
+  // Dragging announces only changes in placement problems; the keyboard announces each candidate cell.
+  if (dragging) {
+    if (error !== move.error) status.textContent = move.error = error;
+  } else {
+    const message = `${coordinates(target)}. ${error}`;
+    if (status.textContent !== message) status.textContent = message;
+  }
 }
 function clear() {
   if (!move) return;
@@ -284,9 +288,13 @@ function place(target) {
   const { piece, mode } = move;
   const error = placementError(piece, target);
   if (error) {
-    if (mode === 'drag') clear();
-    else preview(target);
-    status.textContent = error;
+    if (mode === 'drag') {
+      clear();
+      status.textContent = `${error} ${piece.label} returned to ${piece.fallen ? 'the bottom of the screen' : coordinates(piece)}.`;
+    } else {
+      preview(target);
+      status.textContent = error;
+    }
     return;
   }
   Object.assign(piece, target);
@@ -332,7 +340,10 @@ function stackFallenPieces(animate = false) {
     supports.push({ left, right, top: bottom + (height + 2 * stroke) * scale });
   }
 }
-window.addEventListener('resize', () => stackFallenPieces());
+window.addEventListener('resize', () => {
+  stackFallenPieces();
+  syncDrag();
+});
 function positionOverlay(element, { x, y }, { w, h }) {
   const rect = board.getBoundingClientRect();
   const cell = rect.width / columns;
@@ -469,28 +480,35 @@ function updateDrag(pointer) {
   positionOverlay(gesture.piece.button, raw, gesture.piece);
   preview(target, outside, raw);
 }
+function syncDrag() {
+  if (move?.mode === 'drag' && gesture?.last) updateDrag(gesture.last);
+}
+viewport.addEventListener('scroll', syncDrag);
 let edgeScroll;
+let edgeScrollTime;
 // Scroll the pannable board while a dragged piece is held near the edge of the visible board area.
-function scrollAtEdge() {
-  edgeScroll = undefined;
+// Only edges the pointer has moved toward since pickup count, so grabbing a piece near an edge
+// (such as a fallen piece docked above the tabs) does not scroll the board away.
+function scrollAtEdge(time) {
+  const elapsed = Math.min(50, time - (edgeScrollTime ?? time - 16));
+  edgeScroll = edgeScrollTime = undefined;
   if (move?.mode !== 'drag' || !gesture?.last || !mobile.matches) return;
   const { clientX, clientY } = gesture.last;
   const rect = viewport.getBoundingClientRect();
   const zone = 48;
-  const step = (low, high, value) => {
-    const depth = value < low + zone ? value - low - zone : value > high - zone ? value - high + zone : 0;
-    return Math.sign(depth) * Math.min(12, Math.ceil(Math.abs(depth) / 4));
+  // Up to 720 CSS pixels per second, faster the deeper the pointer is in the edge zone.
+  const step = (low, high, value, start) => {
+    const depth = value < Math.min(start, low + zone) ? value - low - zone
+      : value > Math.max(start, high - zone) ? value - high + zone : 0;
+    return Math.sign(depth) * Math.ceil(Math.min(720, Math.abs(depth) * 15) * elapsed / 1000);
   };
   const { scrollLeft, scrollTop } = viewport;
-  viewport.scrollLeft += step(rect.left, rect.right, clientX);
-  viewport.scrollTop += step(rect.top, rect.bottom, clientY);
+  viewport.scrollLeft += step(rect.left, rect.right, clientX, gesture.clientX);
+  viewport.scrollTop += step(rect.top, rect.bottom, clientY, gesture.clientY);
   if (viewport.scrollLeft === scrollLeft && viewport.scrollTop === scrollTop) return;
-  updateDrag(gesture.last);
+  edgeScrollTime = time;
   edgeScroll = requestAnimationFrame(scrollAtEdge);
 }
-window.addEventListener('resize', () => {
-  if (move?.mode === 'drag' && gesture?.last) updateDrag(gesture.last);
-});
 window.addEventListener('pointermove', event => {
   if (event.pointerId !== gesture?.id) return;
   const { piece } = gesture;

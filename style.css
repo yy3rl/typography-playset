@@ -248,6 +248,86 @@ main:not([data-view="blocks"]) .piece > svg:not(.typeset) {
 @media (orientation: portrait) and (max-width: 767px), (orientation: portrait) and (max-width: 1000px) and (any-pointer: coarse) {
   main { --board-base: max(704px, calc(100vw - 24px)); }
 }
+.wall-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 430ms step-end;
+}
+.wall-preview, .wall-toggle { display: none; }
+[data-view="display"] .wall-preview { display: grid; }
+[data-view="display"] .wall-toggle:not([hidden]) { display: grid; }
+.wall-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #6e5148 url('./Texturelabs_Brick_163M.jpg') center / cover;
+  opacity: 0;
+  transition: opacity 430ms ease;
+}
+.presenting .wall-preview { visibility: visible; pointer-events: auto; transition: none; }
+.presenting .wall-preview::before { opacity: 1; }
+[data-view="display"] .board { transition: visibility 430ms step-end; }
+.presenting[data-view="display"] .board { visibility: hidden; transition: none; }
+.presenting .view-switch, .presenting .view-tabs { visibility: hidden; }
+.wall-poster {
+  position: relative;
+  width: min(60vw, calc(74dvh * 16 / 13));
+  aspect-ratio: 16 / 13;
+  background: #e4e4e4;
+  transform: translate(var(--poster-x, 0px), var(--poster-y, 0px)) scale(var(--poster-scale, 1));
+  transition: transform 430ms ease, background-color 430ms ease;
+}
+.wall-poster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: min(22px, 4vw) 30px 0 #0006;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 430ms ease;
+}
+.presenting .wall-poster {
+  background: #fff;
+  transform: translate(0, 0) scale(1);
+}
+.presenting .wall-poster::before { opacity: 1; }
+.wall-toggle {
+  position: fixed;
+  right: calc(32px + env(safe-area-inset-right, 0px));
+  bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid #999;
+  border-radius: 50%;
+  background: #c9c9c9;
+  color: #999;
+  cursor: pointer;
+}
+.wall-toggle svg { width: 62%; height: auto; fill: none; }
+.wall-toggle[aria-pressed="true"] .wall-icon-sky { fill: #8db7ea; }
+.wall-toggle[aria-pressed="true"] .wall-icon-hill { fill: #95d19b; }
+.wall-toggle[aria-pressed="true"] .wall-icon-sun { fill: #ffeb00; }
+@media (max-width: 767px), (max-width: 1000px) and (any-pointer: coarse) {
+  .wall-preview {
+    position: absolute;
+  }
+  .wall-poster { width: min(90vw, calc(var(--visible-height, 100dvh) * .74 * 16 / 13)); }
+  .wall-toggle {
+    position: absolute;
+    bottom: calc(var(--tabs-height) + 20px);
+  }
+  .presenting .wall-toggle { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-preview, .wall-preview::before, .wall-poster, .wall-poster::before, [data-view="display"] .board { transition: none; }
+}
 .sr-only {
   position: absolute;
   width: 1px;

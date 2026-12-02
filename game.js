@@ -1,9 +1,9 @@
 const columns = 16;
 const rows = 13;
 const pieces = [
-  { label: 'Title', x: 2, y: 5, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 72, labelX: 26.064, baseline: 116, peg: 21 },
-  { label: 'Body text', x: 2, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 22, labelX: 25.482, baseline: 48, peg: 21 },
-  { label: 'Byline', x: 5, y: 11, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 32, labelX: 24.792, baseline: 47, peg: 16 },
+  { label: 'Title', x: 3, y: 4, w: 9, h: 2, fill: '#ffb66b', stroke: '#ff941f', font: 72, labelX: 26.064, baseline: 116, peg: 21 },
+  { label: 'Byline', x: 3, y: 6, w: 5, h: 1, fill: '#79aef9', stroke: '#247dff', font: 32, labelX: 24.792, baseline: 47, peg: 16 },
+  { label: 'Body text', x: 3, y: 7, w: 7, h: 2, fill: '#c76af7', stroke: '#a11fff', font: 22, labelX: 25.482, baseline: 48, peg: 21 },
 ];
 const board = document.querySelector('.board');
 const silhouette = document.querySelector('.candidate');
@@ -12,6 +12,9 @@ const viewSwitch = document.querySelector('#view');
 const viewTabs = document.querySelector('.view-tabs');
 const viewButtons = [...viewTabs.querySelectorAll('button')];
 const main = board.closest('main');
+const wallToggle = document.querySelector('.wall-toggle');
+const wallPreview = document.querySelector('.wall-preview');
+const wallPoster = document.querySelector('.wall-poster');
 const viewNames = ['Blocks', 'Grid', 'Display'];
 const viewport = document.querySelector('.board-viewport');
 const mobile = matchMedia('(max-width: 767px), (max-width: 1000px) and (any-pointer: coarse)');
@@ -146,15 +149,54 @@ function setView(index, crossfade = false) {
     applyView(index);
   }
 }
+function setWallPreview(open) {
+  if (open) {
+    boardTouches.clear();
+    boardPinch = undefined;
+  }
+  if (open && getComputedStyle(wallPreview).visibility === 'hidden') {
+    wallPoster.style.transition = 'none';
+    const source = board.getBoundingClientRect();
+    const frame = wallPreview.getBoundingClientRect();
+    const posterWidth = parseFloat(getComputedStyle(wallPoster).width);
+    wallPoster.style.setProperty('--poster-x', `${source.left + (source.width - frame.width) / 2 - frame.left}px`);
+    wallPoster.style.setProperty('--poster-y', `${source.top + (source.height - frame.height) / 2 - frame.top}px`);
+    wallPoster.style.setProperty('--poster-scale', source.width / posterWidth);
+    wallPoster.replaceChildren(...pieces.filter(piece => !piece.fallen).map(piece => {
+      const element = document.createElement('div');
+      element.className = 'piece';
+      position(element, piece, piece);
+      element.innerHTML = artwork(piece, false, true);
+      return element;
+    }));
+    // Commit the aligned starting transform before switching to the wall position.
+    wallPoster.getBoundingClientRect();
+    wallPoster.style.removeProperty('transition');
+  }
+  main.classList.toggle('presenting', open);
+  viewport.inert = viewSwitch.parentElement.inert = viewTabs.inert = open;
+  wallPreview.inert = !open;
+  wallToggle.setAttribute('aria-pressed', String(open));
+  wallToggle.setAttribute('aria-label', open ? 'Return to Display' : 'Show layout on brick wall');
+}
+wallToggle.addEventListener('click', () => setWallPreview(wallPreview.inert));
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !wallPreview.inert) {
+    setWallPreview(false);
+    wallToggle.focus();
+  }
+});
 function applyView(index) {
   if (index === viewIndex) return;
   abandonGesture();
   clear();
+  if (!wallPreview.inert) setWallPreview(false);
   viewIndex = index;
   const view = viewNames[viewIndex];
   const next = viewNames[(viewIndex + 1) % viewNames.length];
   viewSwitch.setAttribute('aria-label', `Board view: ${view}. Switch to ${next}.`);
   main.dataset.view = view.toLowerCase();
+  wallToggle.hidden = view !== 'Display';
   viewButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index));
   for (const piece of pieces) {
     piece.button.disabled = view === 'Display';

@@ -23,9 +23,9 @@ Use white Helvetica Neue Bold labels, as in the reference. Silhouettes, warning 
 The board has **16 columns × 13 rows**. Each dot marks the center of a cell. A piece’s anchor is the top-left cell of its footprint; the coordinates below are zero-based. Inset the artwork slightly from the footprint so touching pieces still have a visible gap.
 | Piece | Footprint (columns × rows) | Starting anchor (column, row) |
 |---|---:|---:|
-| Title | 9 × 2 | (2, 5) |
-| Body text | 7 × 2 | (2, 7) |
-| Byline | 5 × 1 | (5, 11) |
+| Title | 9 × 2 | (3, 4) |
+| Byline | 5 × 1 | (3, 6) |
+| Body text | 7 × 2 | (3, 7) |
 - Snap to the nearest anchor without changing the pointer’s offset from the piece on pickup. The peg is a visual grip, not a separate control.
 - Reserve the full rectangular footprint of each piece, including Body text’s cut-away corner. Pieces may touch but cannot share cells. Ignore the active piece’s original footprint when checking its own move.
 - A candidate is invalid if any part of its footprint is off the board or overlaps another piece. Replace the silhouette with scrolling diagonal warning bars for any invalid candidate. During a drag, the warning follows the piece without snapping, offset so it remains visible behind the piece. The warning can extend beyond the grid, but the piece cannot be placed there. Announce the reason to assistive technology without displaying footer text. Canceling or placing at the original anchor leaves the layout unchanged. Fallen pieces no longer occupy grid cells.
